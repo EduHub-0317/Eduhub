@@ -741,14 +741,25 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <!-- Floating Chat Button -->
 <button onclick="toggleChatbot()" id="chatbot-btn" class="fixed bottom-6 left-6 z-50 flex items-center justify-center w-14 h-14 bg-brand-600 text-white rounded-full shadow-lg hover:bg-brand-700 hover:scale-110 transition-all duration-300 group">
-  <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+<span class="text-3xl">🤖</span>
   <span class="absolute left-full ml-3 px-3 py-1.5 bg-gray-900 text-white text-xs font-semibold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
     Ask AI Assistant
   </span>
 </button>
 
-<script>
-  // Chatbot Logic
+</body<script>
+  // YAHAN APNI GOOGLE API KEY PASTE KAREIN
+  const GOOGLE_API_KEY = 'AQ.Ab8RN6KS2KW7ZjBn61vTu5bFm0duUUaELAz6i2cNY4NLrOzOVg'; 
+  const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GOOGLE_API_KEY}`;
+
+  // System Prompt: AI ko batata hai ki uska role kya hai
+  const SYSTEM_PROMPT = `You are 'EduHub AI', a friendly and helpful tutor for JAC Board (Jharkhand Academic Council) students of Class 8, 9, and 10. 
+  - Answer in simple Hinglish (mix of Hindi and English) so students understand easily.
+  - Keep answers short, clear, and educational.
+  - If a student asks for notes, PDFs, or papers, tell them to visit the specific Class 8, 9, or 10 page on the website.
+  - Do not give harmful or off-topic answers. Politely redirect to studies.`;
+
+  // Chatbot Open/Close Logic
   function toggleChatbot() {
     const container = document.getElementById('chatbot-container');
     const btn = document.getElementById('chatbot-btn');
@@ -757,27 +768,60 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     btn.classList.toggle('hidden');
   }
 
-  function handleChatSubmit(e) {
+  // Message Handle karna
+  async function handleChatSubmit(e) {
     e.preventDefault();
     const input = document.getElementById('chat-input');
     const message = input.value.trim();
     if (!message) return;
 
-    // 1. Add User Message
+    // 1. User ka message dikhayein
     addMessage(message, 'user');
     input.value = '';
 
-    // 2. Show Typing Indicator
+    // 2. Typing indicator dikhayein
     const typingId = addTypingIndicator();
 
-    // 3. Generate AI Response (Smart Keyword Matching)
-    setTimeout(() => {
+    try {
+      // 3. Google API se real jawab mangwayein
+      const aiResponse = await fetchAIResponse(message);
       removeTypingIndicator(typingId);
-      const response = getAIResponse(message.toLowerCase());
-      addMessage(response, 'bot');
-    }, 1000); // 1 second fake delay for realism
+      addMessage(aiResponse, 'bot');
+    } catch (error) {
+      removeTypingIndicator(typingId);
+      addMessage("Maaf kijiye, server connect nahi ho pa raha hai. Thodi der baad try karein! 😔", 'bot');
+      console.error("AI Error:", error);
+    }
   }
 
+  // Google Gemini API Call Function
+  async function fetchAIResponse(userMessage) {
+    // System prompt aur user message ko combine karna
+    const fullPrompt = `${SYSTEM_PROMPT}\n\nStudent's Question: ${userMessage}`;
+
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: fullPrompt }] }]
+      })
+    });
+
+    const data = await response.json();
+    
+    // API se text extract karna
+    if (data.candidates && data.candidates[0].content.parts[0].text) {
+      let reply = data.candidates[0].content.parts[0].text;
+      // Markdown ko thoda clean karna (Bold text ke liye)
+      reply = reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      reply = reply.replace(/\n/g, '<br>');
+      return reply;
+    } else {
+      return "Mujhe samajh nahi aaya, kripya dobara poochein.";
+    }
+  }
+
+  // UI Functions (Message add karna, Typing dikhana)
   function addMessage(text, sender) {
     const container = document.getElementById('chat-messages');
     const div = document.createElement('div');
@@ -824,38 +868,5 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const el = document.getElementById(id);
     if (el) el.remove();
   }
-
-  // Smart Keyword-based AI Response (Hinglish + English)
-  function getAIResponse(msg) {
-    if (msg.includes('hello') || msg.includes('hi') || msg.includes('namaste')) {
-      return "Namaste! 👋 Main aapki kaise madad kar sakta hoon? Aap Class 8, 9, ya 10 ke notes, syllabus, ya previous year papers ke baare mein pooch sakte hain.";
-    }
-    if (msg.includes('class 10') || msg.includes('10th')) {
-      return "Class 10 ke liye humare paas **Model Papers, Previous Year Questions (2019-2025)**, aur chapter-wise notes available hain. <br><br>👉 <a href='class-10.html' class='text-brand-600 underline font-semibold'>Yahan click karke Class 10 resources dekhein</a>";
-    }
-    if (msg.includes('class 9') || msg.includes('9th')) {
-      return "Class 9 ke resources mein aapko sample papers aur important questions mil jayenge. <br><br>👉 <a href='class-9.html' class='text-brand-600 underline font-semibold'>Class 9 Resources Yahan Dekhein</a>";
-    }
-    if (msg.includes('class 8') || msg.includes('8th')) {
-      return "Class 8 ke liye NCERT solutions aur JAC model papers available hain. <br><br>👉 <a href='class-8.html' class='text-brand-600 underline font-semibold'>Class 8 Resources Yahan Dekhein</a>";
-    }
-    if (msg.includes('pdf') || msg.includes('download') || msg.includes('note')) {
-      return "Haan, saare notes aur papers **100% Free PDF** format mein hain. Bas apni class select karein, subject chunein, aur 'Download' button par click karein. Koi login nahi chahiye! 📥";
-    }
-    if (msg.includes('syllabus') || msg.includes('pattern')) {
-      return "JAC Board ka latest syllabus 2026 ke hisaab se humare notes update kiye gaye hain. Aap specific subject ka naam bataiye (jaise: 'Class 10 Science syllabus'), main aapko guide karunga.";
-    }
-    if (msg.includes('science')) {
-      return "Science ke liye humare paas Chapter-wise Notes, NCERT Solutions, aur 10 saal ke Previous Year Papers hain. Kaunsi class ka chahiye?";
-    }
-    if (msg.includes('math') || msg.includes('ganit')) {
-      return "Mathematics ke important formulas, step-by-step solutions, aur practice papers available hain. Class 10 ka 'Quadratic Equations' ya 'Trigonometry' sabse zyada download hota hai!";
-    }
-    
-    // Default Fallback
-    return "Maaf kijiye, mujhe iska exact jawab nahi pata. 😅<br><br>Lekin aap yeh try kar sakte hain:<br>1. Apni class ka page open karein (Class 8, 9, 10).<br>2. Search bar mein apna topic likhein (jaise: 'Crop Production').<br><br>Ya phir apna sawal thoda simple English/Hindi mein dobara poochein!";
-  }
 </script>
-    
-</body>
 </html>
