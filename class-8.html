@@ -749,6 +749,167 @@ The pattern of the paper, meaning the sections, the question types and the time 
 
 })();
 </script>
+<!-- =====================================================
+     AI CHATBOT WIDGET
+===================================================== -->
+<div id="chatbot-container" class="fixed bottom-24 left-6 z-50 hidden flex-col w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden transition-all duration-300">
+  
+  <!-- Chat Header -->
+  <div class="bg-brand-600 p-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center text-white">🤖</div>
+      <div>
+        <h4 class="text-white font-bold text-sm">EduHub AI Assistant</h4>
+        <p class="text-brand-100 text-xs flex items-center gap-1">
+          <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span> Online
+        </p>
+      </div>
+    </div>
+    <button onclick="toggleChatbot()" class="text-white/80 hover:text-white transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
 
+  <!-- Chat Messages Area -->
+  <div id="chat-messages" class="h-80 overflow-y-auto p-4 space-y-3 bg-gray-50">
+    <!-- Welcome Message -->
+    <div class="flex gap-2">
+      <div class="w-7 h-7 bg-brand-100 rounded-full flex items-center justify-center text-xs shrink-0">🤖</div>
+      <div class="bg-white border border-gray-200 rounded-2xl rounded-tl-none p-3 text-sm text-gray-700 shadow-sm">
+        Namaste! 👋 Main EduHub AI hoon. Aap mujhse JAC Class 8, 9, 10 ke notes, syllabus, ya PDFs ke baare mein kuch bhi pooch sakte hain.
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Input Area -->
+  <div class="p-3 bg-white border-t border-gray-100">
+    <form id="chat-form" class="flex gap-2" onsubmit="handleChatSubmit(event)">
+      <input type="text" id="chat-input" placeholder="Apna sawal yahan likhein..." 
+        class="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+      <button type="submit" class="px-3 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-lg transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+      </button>
+    </form>
+    <p class="text-[10px] text-gray-400 text-center mt-2">AI responses may vary. Verify important info.</p>
+  </div>
+</div>
+
+<!-- Floating Chat Button -->
+<button onclick="toggleChatbot()" id="chatbot-btn" class="fixed bottom-6 left-6 z-50 flex items-center justify-center w-14 h-14 bg-brand-600 text-white rounded-full shadow-lg hover:bg-brand-700 hover:scale-110 transition-all duration-300 group">
+  <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+  <span class="absolute left-full ml-3 px-3 py-1.5 bg-gray-900 text-white text-xs font-semibold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+    Ask AI Assistant
+  </span>
+</button>
+
+<script>
+  // Chatbot Logic
+  function toggleChatbot() {
+    const container = document.getElementById('chatbot-container');
+    const btn = document.getElementById('chatbot-btn');
+    container.classList.toggle('hidden');
+    container.classList.toggle('flex');
+    btn.classList.toggle('hidden');
+  }
+
+  function handleChatSubmit(e) {
+    e.preventDefault();
+    const input = document.getElementById('chat-input');
+    const message = input.value.trim();
+    if (!message) return;
+
+    // 1. Add User Message
+    addMessage(message, 'user');
+    input.value = '';
+
+    // 2. Show Typing Indicator
+    const typingId = addTypingIndicator();
+
+    // 3. Generate AI Response (Smart Keyword Matching)
+    setTimeout(() => {
+      removeTypingIndicator(typingId);
+      const response = getAIResponse(message.toLowerCase());
+      addMessage(response, 'bot');
+    }, 1000); // 1 second fake delay for realism
+  }
+
+  function addMessage(text, sender) {
+    const container = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'flex gap-2 ' + (sender === 'user' ? 'flex-row-reverse' : '');
+    
+    const avatar = sender === 'user' 
+      ? '<div class="w-7 h-7 bg-gray-200 rounded-full flex items-center justify-center text-xs shrink-0">👤</div>'
+      : '<div class="w-7 h-7 bg-brand-100 rounded-full flex items-center justify-center text-xs shrink-0">🤖</div>';
+    
+    const bubbleClass = sender === 'user'
+      ? 'bg-brand-500 text-white rounded-2xl rounded-tr-none'
+      : 'bg-white border border-gray-200 text-gray-700 rounded-2xl rounded-tl-none';
+
+    div.innerHTML = `
+      ${avatar}
+      <div class="${bubbleClass} p-3 text-sm shadow-sm max-w-[80%] leading-relaxed">
+        ${text}
+      </div>
+    `;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function addTypingIndicator() {
+    const container = document.getElementById('chat-messages');
+    const id = 'typing-' + Date.now();
+    const div = document.createElement('div');
+    div.id = id;
+    div.className = 'flex gap-2';
+    div.innerHTML = `
+      <div class="w-7 h-7 bg-brand-100 rounded-full flex items-center justify-center text-xs shrink-0">🤖</div>
+      <div class="bg-white border border-gray-200 rounded-2xl rounded-tl-none p-3 shadow-sm flex gap-1 items-center h-10">
+        <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
+        <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></span>
+        <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+      </div>
+    `;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    return id;
+  }
+
+  function removeTypingIndicator(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+
+  // Smart Keyword-based AI Response (Hinglish + English)
+  function getAIResponse(msg) {
+    if (msg.includes('hello') || msg.includes('hi') || msg.includes('namaste')) {
+      return "Namaste! 👋 Main aapki kaise madad kar sakta hoon? Aap Class 8, 9, ya 10 ke notes, syllabus, ya previous year papers ke baare mein pooch sakte hain.";
+    }
+    if (msg.includes('class 10') || msg.includes('10th')) {
+      return "Class 10 ke liye humare paas **Model Papers, Previous Year Questions (2019-2025)**, aur chapter-wise notes available hain. <br><br>👉 <a href='class-10.html' class='text-brand-600 underline font-semibold'>Yahan click karke Class 10 resources dekhein</a>";
+    }
+    if (msg.includes('class 9') || msg.includes('9th')) {
+      return "Class 9 ke resources mein aapko sample papers aur important questions mil jayenge. <br><br>👉 <a href='class-9.html' class='text-brand-600 underline font-semibold'>Class 9 Resources Yahan Dekhein</a>";
+    }
+    if (msg.includes('class 8') || msg.includes('8th')) {
+      return "Class 8 ke liye NCERT solutions aur JAC model papers available hain. <br><br>👉 <a href='class-8.html' class='text-brand-600 underline font-semibold'>Class 8 Resources Yahan Dekhein</a>";
+    }
+    if (msg.includes('pdf') || msg.includes('download') || msg.includes('note')) {
+      return "Haan, saare notes aur papers **100% Free PDF** format mein hain. Bas apni class select karein, subject chunein, aur 'Download' button par click karein. Koi login nahi chahiye! 📥";
+    }
+    if (msg.includes('syllabus') || msg.includes('pattern')) {
+      return "JAC Board ka latest syllabus 2026 ke hisaab se humare notes update kiye gaye hain. Aap specific subject ka naam bataiye (jaise: 'Class 10 Science syllabus'), main aapko guide karunga.";
+    }
+    if (msg.includes('science')) {
+      return "Science ke liye humare paas Chapter-wise Notes, NCERT Solutions, aur 10 saal ke Previous Year Papers hain. Kaunsi class ka chahiye?";
+    }
+    if (msg.includes('math') || msg.includes('ganit')) {
+      return "Mathematics ke important formulas, step-by-step solutions, aur practice papers available hain. Class 10 ka 'Quadratic Equations' ya 'Trigonometry' sabse zyada download hota hai!";
+    }
+    
+    // Default Fallback
+    return "Maaf kijiye, mujhe iska exact jawab nahi pata. 😅<br><br>Lekin aap yeh try kar sakte hain:<br>1. Apni class ka page open karein (Class 8, 9, 10).<br>2. Search bar mein apna topic likhein (jaise: 'Crop Production').<br><br>Ya phir apna sawal thoda simple English/Hindi mein dobara poochein!";
+  }
+</script>
 </body>
 </html>
